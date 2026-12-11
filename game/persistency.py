@@ -454,9 +454,28 @@ def save_mct_export(game: "Game", save_path: str) -> None:
 
         coalitions_data[label] = bases
 
+    # Runways that are destroyed or under repair, for the Mission Commander Toolkit
+    # (greyed in the briefing, red cross on the map). repair_turns_remaining is None
+    # while the runway is destroyed and not yet being repaired.
+    runways: dict[str, dict] = {}
+    for player, label in ((Player.BLUE, "blue"), (Player.RED, "red")):
+        for cp in game.theater.control_points_for(player):
+            try:
+                status = cp.runway_status
+            except Exception:
+                continue
+            if status is None or not status.damaged:
+                continue
+            runways[cp.name] = {
+                "damaged": True,
+                "repair_turns_remaining": status.repair_turns_remaining,
+                "coalition": label,
+            }
+
     export = {
         "turn": game.turn,
         "coalitions": coalitions_data,
+        "runways": runways,
     }
 
     mct_path = str(save_path).rsplit(".", 1)[0] + ".mct"
